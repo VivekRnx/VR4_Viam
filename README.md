@@ -6,9 +6,9 @@ Built for the **Edge of Intelligence hackathon (Viam x Intel, November 2026)**. 
 
 ## See it work
 
-[**Watch the working demo: Viam.mp4**](Viam.mp4)
+https://github.com/user-attachments/assets/a2382439-332a-4946-97db-511aa8bfccf1
 
-The recording shows the physical system in action. Download the video if your browser does not play it in GitHub's file viewer.
+The full demo plays above. [Download the original recording](Viam.mp4) for the full-resolution video.
 
 ## What it does
 
