@@ -8,8 +8,6 @@ Built for the **Edge of Intelligence hackathon (Viam x Intel, November 2026)**. 
 
 https://github.com/user-attachments/assets/a2382439-332a-4946-97db-511aa8bfccf1
 
-The full demo plays above. [Download the original recording](Viam.mp4) for the full-resolution video.
-
 ## What it does
 
 - **Understands packing requests.** Selects objects from a configured catalog: soft ball, cap, T-shirt, charger box, and pouch.
