@@ -1,0 +1,14 @@
+# Fixed shipping-box calibration for overview-cam (example station).
+#
+# The camera and the box are fixed, so the box OPENING (the "base": rim of the 4 walls) is measured
+# once instead of detected every frame. Per frame only the flaps (cardboard outside the base) and the
+# base occupancy (difference from the empty-box reference) are computed - orchestrator/boxdetect.py.
+#
+# Re-measure if overview-cam or the box moves:  python -m orchestrator box-calib
+# Measured 2026-11-13 16:15 on a 640x480 frame, FINAL camera + box position, flaps folded out flat
+# (reference: config/box_reference.jpg, empty box). Camera and box stay fixed; flaps may change.
+
+frame_size: [640, 480]
+# base = rim of the box opening, pixels, clockwise: back-left, back-right, front-right, front-left
+base: [[334, 187], [550, 189], [549, 383], [333, 369]]
+reference: box_v2_reference.jpg

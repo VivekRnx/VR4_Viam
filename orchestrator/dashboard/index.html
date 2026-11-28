@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VR4 Dashboard</title>
+<style>
+:root {
+  --bg: #baff00; --panel: #daff9a; --line: #718d36; --text: #101800; --muted: #354b10;
+  --accent: #172500; --ok: #245800; --warn: #714200; --bad: #a81b28; --think: #c9f779;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+       font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line);
+         background: var(--panel); flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0; }
+.pill { padding: 2px 10px; border-radius: 99px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
+.pill.online { color: var(--ok); border-color: var(--ok); }
+.pill.offline { color: var(--bad); border-color: var(--bad); }
+.spacer { flex: 1; }
+main { max-width: 1400px; margin: 0 auto; padding: 16px 20px; display: grid; gap: 16px;
+       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+section h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.full { grid-column: 1 / -1; }
+form { display: flex; gap: 8px; }
+input[type=text] { flex: 1; padding: 10px 12px; font-size: 15px; border-radius: 8px; border: 1px solid var(--line);
+                   background: var(--bg); color: var(--text); min-width: 0; }
+button { padding: 10px 16px; border-radius: 8px; border: 0; font-weight: 600; cursor: pointer; font-size: 14px; }
+button.go { background: var(--accent); color: #fff; }
+button.stop { background: var(--bad); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+#orderMsg { margin-top: 8px; color: var(--muted); min-height: 1.4em; }
+.status { font-size: 15px; margin-bottom: 12px; }
+.status b { text-transform: uppercase; }
+.st-running { color: var(--accent); } .st-done { color: var(--ok); }
+.st-failed, .st-aborted { color: var(--bad); } .st-incomplete { color: var(--warn); }
+.stages { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.stage { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.stage.past { color: var(--text); border-color: var(--ok); }
+.stage.now { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+             animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { opacity: .7; } }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; }
+.i-completed { color: var(--ok); } .i-current { color: var(--accent); font-weight: 600; } .i-failed { color: var(--bad); }
+#frame { margin-top: 14px; }
+#frame img { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+#frame .cap { color: var(--muted); font-size: 12px; margin-top: 4px; }
+#thoughts { display: flex; flex-direction: column; gap: 10px; max-height: 640px; overflow-y: auto; }
+.thought { background: var(--think); border-radius: 8px; padding: 10px 12px; border-left: 3px solid var(--accent); }
+.thought.pending { border-left-color: var(--warn); }
+.thought.error { border-left-color: var(--bad); }
+.thought .head { display: flex; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 4px; flex-wrap: wrap; }
+.thought .head b { color: var(--text); }
+.thought .think { white-space: pre-wrap; font-style: italic; }
+.thought .ans { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; margin-top: 6px; }
+.empty { color: var(--muted); }
+#events { font-family: var(--mono); font-size: 12px; max-height: 280px; overflow-y: auto; white-space: pre-wrap; }
+#events div { padding: 1px 0; border-bottom: 1px dotted var(--line); }
+#events .t { color: var(--muted); }
+#events .e { color: var(--accent); }
+.voice-controls {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+button {background:#baff00;color:#101800;border:1px solid var(--line)}
+.camera-grid {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure {margin:0;min-width:0} figure img {width:100%;aspect-ratio:4/3;max-height:440px;object-fit:contain;background:#101800;border-radius:8px}
+figcaption,.hint {color:var(--muted);font-size:12px}
+@media(max-width:600px){.camera-grid{grid-template-columns:1fr}form{flex-wrap:wrap}}
+@media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px; } header { padding: 10px 12px; } }
+</style>
+<style>
+#listeningOverlay{position:fixed;inset:0;background:#baff00;color:#000;z-index:1000;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;padding:5vw;font-size:clamp(30px,5vw,82px);text-align:center}
+#liveTranscript{max-height:100%;overflow:auto;overflow-wrap:anywhere;width:100%}
+#speechControls{font-size:16px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding-top:24px}
+#speechControls button{font-size:24px;min-width:140px;padding:16px 28px;border:2px solid #000}
+#speechDone{background:#101800;color:#baff00}#speechReviewStatus{flex-basis:100%;margin:0}
+#executionOverlay{position:fixed;inset:0;background:#101800;color:#baff00;z-index:900;padding:18px;display:flex;flex-direction:column;gap:12px}
+[hidden]{display:none!important}#executionCaption{font-size:clamp(22px,3vw,40px);margin:0}
+#executionFeeds{flex:1;min-height:0;display:flex;gap:12px}#executionFeeds figure{flex:1;display:flex;flex-direction:column;min-width:0}
+#executionFeeds img{width:100%;height:100%;min-height:0;max-height:none;object-fit:contain;background:#000}
+#executionFeeds figcaption{color:#baff00}#executionTools{display:flex;gap:12px;align-items:center}
+@media(max-width:700px){#executionFeeds{flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <h1>VR4 Orchestrator</h1>
+  <span class="pill" id="mode">…</span>
+  <span class="pill" id="link">connecting</span>
+  <button id="reconnect" type="button">Reconnect robot</button>
+  <span class="spacer"></span>
+  <span class="pill" id="brain">brain: …</span>
+</header>
+
+<main>
+  <section class="full">
+    <h2>Task</h2>
+    <form id="orderForm">
+      <input type="text" id="order" placeholder='e.g. "place the ball and the cap"' autocomplete="off" autofocus>
+      <button class="go" id="run" type="submit">Run</button>
+      <button class="stop" id="abort" type="button">Abort</button>
+      <button id="homeRelease" type="button" disabled title="Move to the saved home pose, then fully open the gripper">Home &amp; release</button>
+    </form>
+    <div id="orderMsg"></div>
+    <div class="voice-controls">
+      <button id="enableVoice" type="button">Enable always-on voice</button>
+      <button id="recordVoice" type="button" disabled>Record task</button>
+      <label><input id="speakProgress" type="checkbox" checked disabled> Speak progress</label>
+      <span id="voiceStatus" role="status" aria-live="polite">Voice off. Typing is always available.</span>
+    </div>
+    <div class="hint">Enable voice, then say “Hey robot” and your task. Review the text and click Done to run it, or Redo to speak again. Say “Hey robot, abort” to stop. Voice stays on until muted or this page closes.</div>
+    <div id="voiceTranscript" role="status" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>Live cameras <span id="cameraMode"></span></h2>
+    <label><input id="trackFlaps" type="checkbox" checked> Track visible flaps on overview</label>
+    <div class="hint" id="flapStatus" role="status">Flap outlines are image estimates; hidden flaps remain unknown.</div>
+    <div class="camera-grid" id="cameras"></div>
+    <div class="hint">Camera snapshots refresh continuously, including while idle. Mission inspection frames appear in Stage below.</div>
+  </section>
+
+  <section>
+    <h2>Stage</h2>
+    <div class="status" id="status"><span class="empty">Idle. Waiting for a task.</span></div>
+    <div class="stages" id="stages"></div>
+    <table id="items"><thead><tr><th>Object</th><th>Status</th><th>Attempts</th><th>Slot</th></tr></thead><tbody></tbody></table>
+    <div id="frame"></div>
+  </section>
+
+  <section>
+    <h2>Brain thinking</h2>
+    <div id="thoughts"><div class="empty">The orchestrator's model calls (thinking summary and answer) show up here.</div></div>
+  </section>
+
+  <section class="full">
+    <h2>Event log</h2>
+    <div id="events"></div>
+  </section>
+</main>
+<div id="listeningOverlay" hidden>
+  <div id="liveTranscript" aria-live="polite"></div>
+  <div id="speechControls"><p id="speechReviewStatus" role="status"></p>
+    <button id="speechDone" type="button" disabled>Done</button>
+    <button id="speechRedo" type="button">Redo</button>
+  </div>
+</div>
+<div id="executionOverlay" hidden>
+  <p id="executionCaption" aria-live="polite"></p>
+  <div id="executionFeeds"></div>
+  <div id="executionTools"><button id="overlayAbort" class="stop">Abort</button><button id="showDashboard">Show dashboard</button><span id="interactionStatus" role="status"></span></div>
+</div>
+
+<script src="/dashboard.js"></script>
+<script src="/interaction.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const CALLS = { scene: "Look at the table", grasp_check: "Is it in the gripper?", picked_check: "Was it picked?",
+                verify: "Verify result", plan: "Plan the order", agent: "Agent turn" };
+let STAGES = [], mission = null, missionState = null, busy = false, pendingThought = {}, stationOnline = false, stationConnecting = true;
+
+function renderStages() {
+  const cur = missionState?.stage, idx = STAGES.indexOf(cur);
+  const finished = mission && mission.status !== "running";
+  $("stages").innerHTML = STAGES.map((s, i) => {
+    let cls = "stage";
+    if (finished && cur === "finished") cls += " past";
+    else if (i < idx) cls += " past";
+    else if (i === idx && !finished) cls += " now";
+    return `<span class="${cls}">${s}</span>`;
+  }).join("");
+}
+
+function renderStatus() {
+  if (!mission) { $("status").innerHTML = '<span class="empty">Idle. Waiting for a task.</span>'; }
+  else {
+    const st = mission.status;
+    let h = `<b class="st-${st}">${esc(st)}</b> &nbsp; “${esc(mission.order)}”`;
+    if (missionState?.current && st === "running") h += ` &nbsp;·&nbsp; working on <b>${esc(missionState.current)}</b>`;
+    if (mission.summary) h += `<div class="empty">${esc(mission.summary)}</div>`;
+    if (mission.log_dir) h += `<div class="empty">log: <a href="/${esc(mission.log_dir.replace(/^runs\//, "runs/"))}/log.jsonl" target="_blank">${esc(mission.log_dir)}</a></div>`;
+    $("status").innerHTML = h;
+  }
+  $("run").disabled = busy || !stationOnline; $("abort").disabled = !busy;
+  $("reconnect").disabled = busy || stationConnecting;
+  $("homeRelease").disabled = busy || !stationOnline;
+  renderStages(); renderItems();
+}
+
+function renderItems() {
+  const items = missionState?.items || [];
+  $("items").querySelector("tbody").innerHTML = items.length ? items.map((it) =>
+    `<tr><td>${esc(it.object_id)}</td><td class="i-${esc(it.status)}">${esc(it.status)}</td>
+     <td>${esc(it.attempts ?? 0)}</td><td>${esc(it.slot ?? "")}</td></tr>`).join("")
+    : '<tr><td colspan="4" class="empty">No items yet.</td></tr>';
+}
+
+function addThought(m) {
+  const box = $("thoughts");
+  if (box.querySelector(".empty")) box.innerHTML = "";
+  const key = `${m.mission}-${m.call}`;
+  const label = CALLS[m.call] || m.call;
+  if (m.phase === "start") {
+    const el = document.createElement("div");
+    el.className = "thought pending";
+    el.innerHTML = `<div class="head"><b>${esc(label)}</b><span>${esc(m.model)}</span><span>t=${m.t}s</span></div>
+                    <div class="think">thinking…</div>`;
+    box.prepend(el); pendingThought[key] = el; return;
+  }
+  const el = pendingThought[key] || document.createElement("div");
+  delete pendingThought[key];
+  el.className = "thought" + (m.phase === "error" ? " error" : "");
+  let body = "";
+  if (m.thinking) body += `<div class="think">${esc(m.thinking)}</div>`;
+  if (m.answer) body += `<div class="ans">${esc(m.answer)}</div>`;
+  if (m.tools?.length) body += `<div class="ans">${m.tools.map((t) => "→ " + esc(t.name) + " " + esc(JSON.stringify(t.input))).join("\n")}</div>`;
+  if (m.error) body += `<div class="ans" style="color:var(--bad)">${esc(m.error)}</div>`;
+  if (!body) body = '<div class="empty">(no thinking returned)</div>';
+  el.innerHTML = `<div class="head"><b>${esc(label)}</b><span>${esc(m.model)}</span><span>t=${m.t}s</span>
+                  ${m.stop_reason ? `<span>${esc(m.stop_reason)}</span>` : ""}</div>${body}`;
+  if (!el.parentNode) box.prepend(el);
+}
+
+function addEvent(m) {
+  const d = m.data || {};
+  if (m.event === "mission_state") return;   // shown in the Stage panel
+  const short = JSON.stringify(d);
+  const div = document.createElement("div");
+  div.innerHTML = `<span class="t">[${String(m.t).padStart(6)}s]</span> <span class="e">${esc(m.event)}</span> ${esc(short.length > 300 ? short.slice(0, 300) + "…" : short)}`;
+  const ev = $("events");
+  const atBottom = ev.scrollTop + ev.clientHeight >= ev.scrollHeight - 20;
+  ev.appendChild(div);
+  while (ev.childNodes.length > 500) ev.removeChild(ev.firstChild);
+  if (atBottom) ev.scrollTop = ev.scrollHeight;
+  if (m.event === "stage" && missionState) { missionState.stage = d.stage; missionState.current = d.object; renderStatus(); }
+}
+
+function showImage(m) {
+  $("frame").innerHTML = `<img src="${esc(m.url)}" alt="${esc(m.label)}"><div class="cap">${esc(m.label)} · t=${m.t}s</div>`;
+}
+
+function handle(m, replay = false) {
+  window.interactionEvent?.(m, replay);
+  if (!replay) window.voiceProgress?.(m);
+  switch (m.kind) {
+    case "snapshot":
+      STAGES = m.stages; busy = m.busy; mission = m.mission;
+      $("mode").textContent = m.mode + " · " + m.machine;
+      $("brain").textContent = "brain: " + m.brain;
+      setLink(m.link);
+      $("thoughts").innerHTML = ""; $("events").innerHTML = "";
+      (m.history || []).forEach(h => handle(h, true));
+      if(m.latest?.state?.mission === mission?.id) missionState=m.latest.state.state;
+      if(m.manual) $("orderMsg").textContent=m.manual.message;
+      window.setupCameras?.(m.cameras, m.mode === "dry-run");
+      if (!$("thoughts").children.length) $("thoughts").innerHTML = '<div class="empty">The orchestrator\'s model calls (thinking summary and answer) show up here.</div>';
+      renderStatus(); break;
+    case "link": setLink(m.link); break;
+    case "mission":
+      if (!mission || m.mission?.id !== mission.id) { missionState = null; pendingThought = {}; }
+      mission = m.mission; busy = m.busy; renderStatus(); break;
+    case "manual":
+      busy=m.busy; renderStatus(); $("orderMsg").textContent=m.manual.message; break;
+    case "state": missionState = m.state; renderStatus(); break;
+    case "thought": addThought(m); break;
+    case "event": addEvent(m); break;
+    case "image": showImage(m); break;
+  }
+}
+
+function setLink(l) {
+  const el = $("link");
+  el.textContent = "station " + l.state; el.className = "pill " + l.state;
+  el.title = l.error || "";
+  stationOnline = l.state === "online";
+  stationConnecting = l.state === "connecting";
+  $("run").disabled = busy || !stationOnline;
+  $("homeRelease").disabled = busy || !stationOnline;
+  $("reconnect").disabled = busy || stationConnecting;
+  if (l.error) $("orderMsg").textContent = "Robot connection: " + l.error;
+}
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = (e) => handle(JSON.parse(e.data));
+  ws.onclose = () => { setLink({state: "offline", error: "dashboard disconnected"}); setTimeout(connect, 1500); };
+}
+
+$("orderForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $("order").value.trim();
+  if (!text) return;
+  if (!stationOnline) { $("orderMsg").textContent = "Wait for station online, or press Reconnect robot."; return; }
+  $("orderMsg").textContent = "Sending…";
+  try {
+    const r = await fetch("/api/order", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text, request_id:crypto.randomUUID()})});
+    const j = await r.json();
+    $("orderMsg").textContent = j.ok ? `Mission ${j.mission} started.` : `Not started: ${j.error}`;
+    if (j.ok) { $("order").value = ""; $("thoughts").innerHTML = ""; $("events").innerHTML = ""; $("frame").innerHTML = ""; }
+  } catch (e) { $("orderMsg").textContent = "Could not submit task: " + e.message; }
+};
+$("abort").onclick = async () => {
+  window.stopVoice?.();
+  window.cancelVoiceInput?.();
+  $("orderMsg").textContent = "Aborting…";
+  await fetch("/api/abort", {method: "POST"});
+  $("orderMsg").textContent = "Abort sent.";
+};
+$("reconnect").onclick = async () => {
+  $("reconnect").disabled = true;
+  $("orderMsg").textContent = "Connecting to robot…";
+  try {
+    const r = await fetch("/api/reconnect", {method: "POST"}), j = await r.json();
+    $("orderMsg").textContent = j.ok ? "Robot connected. Enter a task and press Run." : (j.error || j.link?.error || "Connection failed.");
+  } catch (e) { $("orderMsg").textContent = "Reconnect failed: " + e.message; }
+  finally { $("reconnect").disabled = busy; }
+};
+$("homeRelease").onclick = async () => {
+  $("homeRelease").disabled=true;
+  $("orderMsg").textContent="Requesting home and release…";
+  try {
+    const r=await fetch('/api/home-release',{method:'POST'}),j=await r.json();
+    if(!j.ok) $("orderMsg").textContent=j.error;
+  } catch(e) { $("orderMsg").textContent='Home and release request failed: '+e.message; }
+  finally { $("homeRelease").disabled=busy||!stationOnline; }
+};
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && busy) $("abort").click(); });
+
+connect();
+</script>
+</body>
+</html>

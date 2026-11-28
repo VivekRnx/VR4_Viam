@@ -1,0 +1,4 @@
+# Optional dashboard voice; install into the same environment as requirements.txt.
+onnx-asr[hub]>=0.12
+kokoro-onnx>=0.4
+soundfile>=0.12

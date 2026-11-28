@@ -1,0 +1,9 @@
+# Teammates are on Linux and Windows. Keep text files LF in the repo,
+# and force LF on shell scripts so they run on Linux even if committed from Windows.
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.mp4 binary

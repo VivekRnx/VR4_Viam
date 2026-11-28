@@ -1,0 +1,151 @@
+{
+  "_about": [
+    "Example placement layout used by the production PlaceAgent",
+    "(orchestrator/place_agent.py) through orchestrator/place_layout.py. Units: mm and degrees, Viam world frame.",
+    "These are the SIMULATION DEFAULTS (team tape measurements + Viam workcell fragment), not a newly validated",
+    "real-world calibration. Physical placement accuracy is checked on the first live run.",
+    "Calibrate this layout for your own workcell before live operation."
+  ],
+  "table_top_z": -23.0,
+  "box": {
+    "_about": "Near corner and size BEFORE y_sign; 75 mm / 5 in from the arm base; 12 x 10 x 5 in.",
+    "near_corner_x": 75.0,
+    "near_corner_y": 127.0,
+    "length_x": 304.8,
+    "length_y": 254.0,
+    "height": 127.0,
+    "wall_thickness": 5.0
+  },
+  "y_sign": -1.0,
+  "mirror_spots_y": true,
+  "gripper_tip_mm": 62.0,
+  "gripper_thetas_deg": [
+    0.0,
+    90.0
+  ],
+  "approach_height_mm": 400.0,
+  "approach_height_for": {
+    "_about": "Per object ID (not order position): claw tips this far above the table on arrival.",
+    "tshirt": 540.0
+  },
+  "approach_step_down_mm": 10.0,
+  "release_above_rim_mm": 0.0,
+  "home_tolerance_deg": 0.5,
+  "slots": {
+    "_about": "Bound to object ID. fraction = raw (x, y) fraction of the box measured from its near corner, BEFORE mirror_spots_y and y_sign (each applied exactly once).",
+    "tshirt": {
+      "slot": 1,
+      "fraction": [
+        0.5,
+        0.25
+      ]
+    },
+    "charger_box": {
+      "slot": 2,
+      "fraction": [
+        0.25,
+        0.75
+      ]
+    },
+    "pouch": {
+      "slot": 3,
+      "fraction": [
+        0.75,
+        0.75
+      ]
+    },
+    "soft_ball": {
+      "slot": 4,
+      "fraction": [
+        0.5,
+        0.5
+      ]
+    },
+    "cap": {
+      "slot": 5,
+      "fraction": [
+        0.5,
+        0.65
+      ]
+    }
+  },
+  "workcell": [
+    {
+      "label": "table",
+      "center": [
+        0.0,
+        0.0,
+        -123.0
+      ],
+      "dims": [
+        3000.0,
+        3000.0,
+        200.0
+      ]
+    },
+    {
+      "label": "wall-front",
+      "center": [
+        740.0,
+        0.0,
+        300.0
+      ],
+      "dims": [
+        100.0,
+        3000.0,
+        1600.0
+      ]
+    },
+    {
+      "label": "wall-side",
+      "center": [
+        0.0,
+        -581.0,
+        300.0
+      ],
+      "dims": [
+        3000.0,
+        100.0,
+        1600.0
+      ]
+    },
+    {
+      "label": "ceiling",
+      "center": [
+        0.0,
+        0.0,
+        1050.0
+      ],
+      "dims": [
+        3000.0,
+        3000.0,
+        100.0
+      ]
+    }
+  ],
+  "lid": {
+    "_about": "Flap closing. Per flap, in close_order: claw tips go close_out beyond the flap's outermost point, close_below_rim under the top of the box, diagonally up to apex_up_frac * flap length above the fold line, then down to one flap length inward of the fold at rim level - the flap is carried along and ends shut. Side approach (gripper horizontal, sliding under the flap) when the start can't be reached from above.",
+    "close_order": [
+      "flap-near-x",
+      "flap-far-x",
+      "flap-near-y",
+      "flap-far-y"
+    ],
+    "close_out_mm": 40.0,
+    "close_below_rim_mm": 50.0,
+    "close_end_below_rim_mm": 0.0,
+    "apex_up_frac": 0.75,
+    "travel_up_extra_mm": 100.0,
+    "travel_fallback_mm": [
+      180.0,
+      130.0,
+      80.0
+    ],
+    "side_under_out_mm": 75.0,
+    "side_under_z_mm": -20.0,
+    "side_reach_in_mm": 65.0,
+    "side_out_clear_mm": 20.0,
+    "side_end_z_mm": 20.0,
+    "side_lift_z_mm": 25.0
+  }
+}

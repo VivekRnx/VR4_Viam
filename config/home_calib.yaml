@@ -1,0 +1,19 @@
+grasp_z_mm_by_object:
+  cap: 49.97464520453474
+  charger_box: 92.52046209404162
+  pouch: 67.82833740654829
+  soft_ball: .nan
+  tshirt: 60.499258240134225
+homography:
+- - 0.5027945171672559
+  - -1.3688962771194106
+  - 633.5840517138312
+- - -0.628265434295793
+  - -0.4701707116035949
+  - 427.25902069930993
+- - 0.0012177044415153655
+  - -0.0013579470621382305
+  - 1.0
+inliers: 16
+median_error_mm: 17.365842819213867
+note: home-pose wrist camera pixel (640x480) -> table x,y mm (robot base frame); tools/calib_from_demos.py

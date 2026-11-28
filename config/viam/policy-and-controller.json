@@ -1,0 +1,46 @@
+{
+  "_README": "Fragments to paste into your machine's CONFIGURE tab (JSON mode). Taken from the hackathon reference sheet, Track 1 Setup. Replace <model> / <version>. Remove the _README / _comment keys before saving. The 'api' values are our best guess (generic service) - if the registry page / module README says otherwise, trust it, and update orchestrator/station.py if it is not generic. Easiest path: add the service from the UI (+ > Service > search the model) and only paste the attributes.",
+
+  "packages": [
+    {
+      "name": "my-act",
+      "package": "<YOUR_ORG_ID>/my-act",
+      "type": "ml_model",
+      "version": "1"
+    }
+  ],
+
+  "modules": [
+    { "type": "registry", "name": "viam-labs_openvino-physicalai", "module_id": "viam-labs:openvino-physicalai", "version": "0.5.0" },
+    { "type": "registry", "name": "viam-labs_vla", "module_id": "viam-labs:vla", "version": "0.3.0" }
+  ],
+
+  "services": [
+    {
+      "_comment": "ACT runs on NPU, GPU or CPU. SmolVLA: GPU only (refuses NPU).",
+      "name": "policy",
+      "api": "rdk:service:generic",
+      "model": "viam-labs:openvino-physicalai:policy",
+      "attributes": {
+        "model_path": "${packages.ml_model.my-act}",
+        "device": "GPU"
+      }
+    },
+    {
+      "_comment": "The brain calls DoCommand start/stop/status on this. cameras must cover every key in the policy's specs.image_feature_keys.",
+      "name": "controller",
+      "api": "rdk:service:generic",
+      "model": "viam-labs:vla:controller",
+      "attributes": {
+        "policy_service": "policy",
+        "arm": "arm",
+        "cameras": { "images.cam": "cam", "images.overview_cam": "overview-cam" },
+        "state_joint_indices": [0, 1, 2, 3, 4, 5],
+        "gripper": { "type": "do_command", "name": "gripper", "read_key": "pos", "open_value": 840, "closed_value": 0 },
+        "task": "put the black hat in the cardboard box",
+        "fps": 10.0,
+        "safety": { "max_vel_degs_per_sec": 60.0, "max_start_delta_degs": 15.0, "stop_on_error": true }
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# Fixed shipping-box calibration for overview-cam (example station).
+#
+# Camera and box are fixed; only the flaps change. Measured 2026-11-13 16:25 on a 640x480 frame
+# (tests/data/overview_v3.jpg) after the camera was moved to its final position.
+#
+#   rim  = the box OPENING (top edge of the 4 walls)
+#   base = the box FLOOR, where dropped items must land (walls excluded)
+#   walls are the bands between rim and base: back / right / front / left
+#   flaps are the cardboard outside the rim (detected every frame)
+#
+# Corners in pixels, clockwise: back-left, back-right, front-right, front-left.
+# From this camera the back wall and the right wall's inner faces are visible; the left and front
+# walls are nearly edge-on (a few pixels).
+#
+# Re-measure if overview-cam or the box moves:  python -m orchestrator box-calib
+
+frame_size: [640, 480]
+rim: [[290, 160], [501, 162], [505, 343], [290, 343]]
+base: [[292, 187], [487, 189], [497, 340], [292, 341]]
+
+# Empty-box reference frame for "what's on the floor" (occupancy). The box had objects in it when
+# this calibration was made, so there is no reference yet: empty the box and run
+#   python -m orchestrator box-calib
+# then set:  reference: box_reference.jpg
+reference: null

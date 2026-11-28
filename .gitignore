@@ -1,0 +1,58 @@
+# secrets
+.env
+*.key
+
+# python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# run artifacts (logs + snapshots). Keep the folder, not the contents.
+runs/*
+!runs/.gitkeep
+
+# training artifacts the policy team may pull locally
+checkpoints/
+*.ckpt
+*.safetensors
+datasets/
+
+.DS_Store
+.vscode/
+.idea/
+.venv-train/
+.tools/
+.venv-act/
+.venv-sam3/
+models/
+
+# Local credentials, machine overrides, and editor backups
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.keystore
+*.log
+*.bak
+config/*.local.*
+
+# Generated simulation, third-party duplicates, and local reference handouts
+/sim/
+/vendor/
+/*.pdf
+
+# Large training / capture artifacts (the project demo is intentionally included)
+*.pt
+*.pth
+*.onnx
+*.bin
+*.parquet
+*.tar
+*.tar.gz
+*.zip
+*.mp4
+!/Viam.mp4

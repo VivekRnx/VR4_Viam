@@ -1,0 +1,124 @@
+# =====================================================================
+#  SKILLS REGISTRY - the contract between the POLICY team and the BRAIN.
+# =====================================================================
+#
+#  One PICK skill per object: a policy trained to pick up that one object and hold it.
+#  `python -m orchestrator pack "<order>"` (and the dashboard) runs, per requested object:
+#  home -> wrist frame -> this object's controller -> home -> inspection pose -> binary grasp
+#  check (overview-cam) -> box detection -> place in the object's slot (config/placement.json) -> home.
+#
+#  `task`         MUST match, character for character, the task: tag the episodes were recorded with
+#                 (and the controller's configured task). ACT ignores the text; SmolVLA conditions on it.
+#                 Both use the explicitly bound policy/controller; text alone never selects a different service.
+#  `description`  what the object looks like (vision prompts: scene analysis + grasp check).
+#  `policy`       the policy service (model package) behind the controller.
+#  `controller`   the controller service that runs it. Selected explicitly: never a fallback to another
+#                 controller or another object's policy. null = not deployed -> the object is shown as
+#                 unavailable and an order that requests it is refused (nothing is skipped silently).
+#  `controller_kind`  vr4   = vr4:vla:controller (/opt/vr4-ctrl): ends by itself, status state/phase/result/
+#                           attempt/last_error, retries internally (`inner_attempts` = its `attempts`).
+#                     stock = viam-labs:vla:controller: runs until stopped; `max_seconds` ends the run.
+#  `camera_view`  the masked-camera view the policy was trained on (must equal the vr4 controller's own
+#                 `camera_view` attribute, so the controller never has to switch it). The orchestrator sets
+#                 target + view on cam-masked and waits for a fresh frame before every start.
+#  `max_seconds`  time budget for one controller start (vr4: covers all inner attempts).
+#  `max_policy_attempts`  total policy tries per object across the controller's inner retries AND the
+#                 orchestrator's outer retries (after a miss or a negative grasp check).
+#
+#  Live bindings verified read-only on example station, 2026-11-14.
+#  `python -m orchestrator readiness` re-checks them against the station at any time.
+
+defaults:
+  max_seconds: 60
+  home_before: true
+  retries: 1
+  kind: pick
+  masked_camera: cam-masked
+  controller_kind: stock
+  inner_attempts: 1
+
+skills:
+  - id: soft_ball
+    item: soft ball
+    description: "black soft ball (round, about fist-sized) with a small white VIAM logo"
+    task: "pick up ball"                    # FINAL - matches the recorded task: tag
+    policy: policy-ball                     # vr4-act-ball v4
+    controller: controller-ball
+    controller_kind: vr4
+    inner_attempts: 3                       # controller-ball attempts: 3, attempt_s: 25
+    camera_view: silhouette                 # controller-ball camera_view
+    max_seconds: 100                        # 3 x 25 s + retreats + start-up margin
+    max_policy_attempts: 6                  # = 2 controller starts
+
+  - id: cap
+    item: cap
+    description: "black baseball cap with a white VIAM logo on the front"
+    task: "pick up cap"                     # matches stored SmolVLA controller configuration
+    policy: policy-smolvla-n20
+    controller: controller-smolvla-cap-n20   # user selected; configuration checked read-only
+    controller_kind: vr4
+    inner_attempts: 3                       # stored config: attempts 3, attempt_s 25 (not transient run overrides)
+    camera_view: table                      # controller-smolvla-cap-n20 camera_view
+    max_seconds: 100
+    max_policy_attempts: 6
+
+  - id: tshirt
+    item: t-shirt
+    description: "folded black t-shirt (soft, flat, deformable)"
+    task: "pick up shirt"                   # matches stored SmolVLA controller configuration
+    policy: policy-smolvla-n20
+    controller: controller-smolvla-shirt-n20 # deployed service name is lowercase
+    controller_kind: vr4
+    inner_attempts: 1                       # stored config: attempts 1, attempt_s 60
+    camera_view: table                      # masked-camera target remains tshirt
+    max_seconds: 100                        # 60-second attempt plus startup/lift/retreat margin
+    max_policy_attempts: 2                  # initial controller start plus one retry
+    # Other deployed shirt variants (not bound): controller-shirt (silhouette), controller-shirt-final (grey),
+    # controller-shirt-stock (viam-labs, policy-shirt).
+
+  - id: charger_box
+    item: charger box
+    description: "small white rectangular cardboard box (charger box), low and narrow, a bit heavy"
+    task: "pick up box"                     # FINAL - matches the recorded task: tag
+    policy: policy-box                      # vr4-act-box v20
+    controller: controller-box
+    controller_kind: vr4
+    inner_attempts: 3
+    camera_view: silhouette
+    max_seconds: 100
+    max_policy_attempts: 6
+
+  - id: pouch
+    item: pouch
+    description: "flat soft white pouch with a grey square pattern and a black VIAM logo"
+    task: "pick up pouch"                   # FINAL - matches the recorded task: tag
+    policy: policy-pouch                    # vr4-act-pouch v20
+    controller: controller-pouch
+    controller_kind: vr4
+    inner_attempts: 3
+    camera_view: silhouette
+    max_seconds: 100
+    max_policy_attempts: 6
+
+  # Alternatives deployed on the station (select explicitly by editing the binding above; never automatic):
+  #   controller-ball-stock / controller-box-stock / controller-pouch-stock  (viam-labs:vla:controller)
+  #   controller-cap (stock viam-labs, policy-cap) / controller-cap-final (vr4, policy-cap-final, grey)
+  # `python -m orchestrator readiness` lists every deployed-but-unbound controller per object.
+
+  # Shipped pi0.5 baseline (pick AND place in one policy). Legacy `skill` / `plan` / `agent` modes only.
+  - id: baseline_black_hat
+    kind: pick_and_place
+    item: black hat
+    description: "black baseball cap with a white VIAM logo on the front"
+    task: "put the black hat in the cardboard box"
+    controller: controller
+    success_check: "The black hat is inside the cardboard box."
+    owner: baseline
+
+  # Later:
+  # - id: close_lid
+  #   kind: lid
+  #   task: "close the lid of the cardboard box"
+  #   success_check: "The cardboard box lid is closed."
+  #   max_seconds: 90
+  #   settle_seconds: 3      # cardboard springs back - check after it settles

@@ -1,0 +1,57 @@
+# Runtime settings for the pack mission (orchestrator/stage_agent.py). Read at every mission start.
+# Geometry shared with the simulator (box, slots, tool offset, approach heights) is in placement.json.
+
+time_budget_s: 600          # whole mission, compatible with the ten-minute judged run
+min_attempt_s: 45           # don't START another pick attempt with less time left than this
+
+pick:
+  poll_s: 0.5
+  startup_timeout_s: 8      # the controller must report its run within this after start (else: failure)
+  stop_timeout_s: 10        # after stop: controller no longer running within this (else: failure, no motion)
+  arm_settle_timeout_s: 5   # ...and the arm reports not moving
+  fresh_frame_timeout_s: 15 # masked camera: a NEW frame for the selected target + view (~2 fps observed)
+  start_tolerance_deg: 2.0  # arm within this of the saved home before a pick. The controllers refuse a
+                            # first action > max_start_delta_degs (15) from the arm; home is their start.
+
+inspection:
+  settle_s: 1.5             # pause at the inspection pose before the overview-cam frame (soft items swing)
+
+box:
+  capture_from: home        # current = right after inspection (no extra motion) | home = return home first
+                            # home: the recorded inspection pose (2026-11-14) holds the gripper over the
+                            # box, close to overview-cam, and hides most of the box
+  require_found: true       # no box observation -> placement is not attempted (object stays held).
+                            # Note: with config/box.yaml (fixed camera + box) the detector reports the
+                            # calibrated box as found; a frame it cannot decode is what fails here.
+
+gripper:                    # deployed ufactory gripper do_command: {"get": true} -> {"pos": raw}, {"set": raw}
+  open_value: 840
+  closed_value: 2
+  read_key: pos
+  open_reached: 800         # a read >= this confirms the release
+  release_timeout_s: 12     # gripper moves stall the arm up to ~10 s on this station
+
+placement:
+  # Box geometry adapter (v1): fixed physical box from placement.json. The overhead box/flap detection is
+  # logged with every placement, but pixel contours are NOT a calibrated 3D pose and a single image does not
+  # give flap angles - so the flap obstacles use this explicit, replaceable assumption.
+  flap_assumption: "135"    # none | flat | upright | closed | <degrees open, 0 = shut, 180 = flat outward>
+  # Workcell obstacles from placement.json passed to the motion planner (the live frame system has the
+  # `ceiling` obstacle but no table/wall components - audit 2026-11-14).
+  workcell_obstacles: [table, wall-front, wall-side]
+  linear_line_tolerance_mm: 5         # descend/retreat straight-line constraint (as in the simulator)
+  linear_orientation_tolerance_deg: 5
+  plan_check: true                    # read-only motion-service "plan" from the live state before each move
+  allow_unconstrained_fallback: false # descend/retreat that can't be planned straight -> fail (don't swing)
+  move_timeout_s: 60
+  plan_timeout_s: 30
+  grasp_offset_mm: {}                 # future per-object grasp offsets: {object_id: [dx, dy, dz]}
+
+lid:                        # "... and close the lid": push the four flaps shut after all items are placed
+  flap_angle_deg: 180       # ASSUMED opening of every flap (not measured): 180 = folded flat outward, as on
+                            # example station 2026-11-14. Pushes start beyond the flap at this angle (the safe side
+                            # if a flap is less open). Simulated: all 4 flaps plan shut from 180 (far-y needs
+                            # the side approach).
+  gripper_closed_reached: 100   # pushes are made with the gripper closed; read <= this = closed
+  press_extra_down_mm: 70   # planned flaps (not taught ones): end "push down to shut" 70 mm below the rim instead
+                            # of at rim level, so the flap folds all the way (operator request 2026-11-14 11:35)
